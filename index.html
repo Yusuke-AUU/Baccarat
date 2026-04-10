@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Royal Baccarat">
+<title>ROYAL BACCARAT</title>
+<meta property="og:title" content="ROYAL BACCARAT">
+<meta property="og:description" content="本格バカラゲーム。PLAYER・BANKER・TIEに賭けよう！">
+<meta property="og:image" content="og-image.png">
+<meta property="og:type" content="website">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Oswald:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --gold:#c9a84c; --gold-light:#f0d080; --gold-dark:#8b6914;
+  --cream:#f5f0e8; --red:#c0392b;
+}
+html,body { width:100%; height:100%; overflow:hidden;
+  background:radial-gradient(ellipse at center,#1a0a0e 0%,#0d0508 100%);
+  font-family:'Oswald',sans-serif; color:var(--cream); user-select:none; }
+
+#app {
+  display:flex; flex-direction:column;
+  height:100dvh;
+  max-width:540px; margin:0 auto;
+  padding:10px 12px 12px; gap:6px;
+}
+
+/* Header */
+#header { text-align:center; flex-shrink:0; position:relative; }
+#header h1 {
+  font-family:'Playfair Display',serif; font-size:1.3rem; font-weight:900;
+  letter-spacing:0.2em;
+  background:linear-gradient(135deg,var(--gold-dark),var(--gold-light),var(--gold));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  filter:drop-shadow(0 1px 6px rgba(201,168,76,0.5));
+}
+.hline { height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:2px auto; width:50%; }
+#help-btn {
+  position:absolute; right:0; top:50%; transform:translateY(-50%);
+  width:26px; height:26px; border-radius:50%;
+  background:rgba(201,168,76,0.15); border:1px solid rgba(201,168,76,0.5);
+  color:var(--gold); font-size:0.8rem; font-weight:700; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:all 0.15s;
+}
+#help-btn:hover { background:rgba(201,168,76,0.3); }
+#reset-btn {
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:26px; height:26px; border-radius:50%;
+  background:rgba(201,168,76,0.1); border:1px solid rgba(201,168,76,0.3);
+  color:var(--gold); font-size:0.9rem; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:all 0.15s;
+}
+#reset-btn:hover { background:rgba(201,168,76,0.25); }
+
+/* Cards */
+.card {
+  width:52px; height:74px; border-radius:6px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:'Playfair Display',serif; position:relative; flex-shrink:0;
+  box-shadow:0 3px 10px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.1);
+  transition:transform 0.3s, opacity 0.3s;
+}
+.card.fu { background:linear-gradient(145deg,#fefefe,#f0ece4); }
+.card.fd { background:linear-gradient(145deg,#1a2a5e,#0f1a40); border:1px solid rgba(201,168,76,0.3); }
+.card.fd::after { content:'♦'; font-size:1.6rem; color:rgba(201,168,76,0.25); }
+.card.red { color:var(--red); } .card.blk { color:#111; }
+.c-rank { font-size:1.0rem; font-weight:700; line-height:1; }
+.c-suit { font-size:0.85rem; line-height:1; }
+.c-tl { position:absolute; top:3px; left:5px; font-size:0.52rem; line-height:1.2; text-align:center; }
+.c-br { position:absolute; bottom:3px; right:5px; font-size:0.52rem; line-height:1.2; text-align:center; transform:rotate(180deg); }
+.card.ph { opacity:0.15; }
+.card.deal-in { animation:dealIn 0.25s ease-out; }
+@keyframes dealIn { from{opacity:0;transform:scale(0.6) translateY(-10px);} to{opacity:1;transform:scale(1) translateY(0);} }
+
+/* Table */
+#table-area {
+  flex:1; min-height:0;
+  background:radial-gradient(ellipse at center,#5c2438 0%,#2d0f1c 100%);
+  border:2px solid rgba(201,168,76,0.3); border-radius:14px;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-evenly;
+  padding:8px 10px; position:relative;
+  box-shadow:inset 0 2px 0 rgba(201,168,76,0.08),0 0 30px rgba(0,0,0,0.5);
+}
+#table-area::before {
+  content:''; position:absolute; inset:5px; border-radius:10px;
+  border:1px solid rgba(201,168,76,0.08); pointer-events:none;
+}
+.phase-badge {
+  font-size:0.55rem; letter-spacing:0.35em; color:var(--gold); opacity:0.7;
+  background:rgba(0,0,0,0.3); padding:2px 8px; border-radius:20px;
+  border:1px solid rgba(201,168,76,0.2);
+}
+
+/* Hand areas */
+.hand-area {
+  width:100%; display:flex; align-items:center; justify-content:space-between;
+  background:rgba(0,0,0,0.25); border-radius:10px; padding:6px 10px;
+  border:1px solid rgba(201,168,76,0.15);
+}
+.hand-label {
+  font-family:'Playfair Display',serif; font-size:0.9rem;
+  color:var(--gold); letter-spacing:0.1em; min-width:60px;
+}
+.hand-sublabel { font-size:0.52rem; color:rgba(201,168,76,0.6); letter-spacing:0.2em; display:block; }
+.hand-cards { display:flex; gap:4px; }
+.hand-score {
+  font-family:'Playfair Display',serif; font-size:1.8rem; font-weight:900;
+  color:var(--gold-light); min-width:36px; text-align:right;
+  filter:drop-shadow(0 0 8px rgba(201,168,76,0.5));
+}
+.hand-score.natural { color:#7fff7f; filter:drop-shadow(0 0 8px rgba(127,255,127,0.6)); }
+.hand-score.zero { color:#ff8888; }
+
+/* Guide box */
+#guide-box {
+  width:100%; background:rgba(0,0,0,0.45); border-radius:8px;
+  border:1px solid rgba(201,168,76,0.15); padding:5px 10px; text-align:center;
+}
+#guide-situation { font-size:0.72rem; color:#cce8ff; line-height:1.4; letter-spacing:0.02em; }
+#guide-hint { font-size:0.65rem; color:rgba(201,168,76,0.7); margin-top:2px; font-style:italic; line-height:1.3; }
+
+#status-msg { font-size:0.8rem; font-style:italic; color:var(--cream); opacity:0.9; text-align:center; min-height:18px; letter-spacing:0.03em; }
+#status-msg.win{color:#7fff7f;} #status-msg.lose{color:#ff8888;} #status-msg.tie{color:var(--gold-light);}
+
+/* Bet panel */
+#bet-panel {
+  flex-shrink:0;
+  background:rgba(0,0,0,0.3); border:1px solid rgba(201,168,76,0.2);
+  border-radius:10px; padding:6px 10px;
+}
+.bet-label { font-size:0.52rem; letter-spacing:0.3em; color:var(--gold); opacity:0.7; margin-bottom:4px; text-align:center; }
+
+/* Bet options */
+#bet-opts {
+  display:flex; gap:5px; margin-bottom:6px;
+}
+.bet-opt {
+  flex:1; border-radius:8px; border:2px solid transparent;
+  padding:6px 4px; cursor:pointer; transition:all 0.15s;
+  display:flex; flex-direction:column; align-items:center; gap:1px;
+  font-family:'Oswald',sans-serif;
+}
+.bet-opt:active { transform:scale(0.95); }
+.bet-opt.selected { border-color:var(--gold-light) !important; box-shadow:0 0 12px rgba(240,208,128,0.4); }
+.bet-opt.disabled-opt { opacity:0.3; cursor:not-allowed; }
+#opt-player {
+  background:linear-gradient(135deg,#1a2a3a,#1e3a5c);
+  border-color:rgba(80,140,220,0.3); color:#aaccff;
+}
+#opt-banker {
+  background:linear-gradient(135deg,#3a1515,#5c2020);
+  border-color:rgba(200,80,80,0.3); color:#ffaaaa;
+}
+#opt-tie {
+  background:linear-gradient(135deg,#1a3a2a,#1e5c3a);
+  border-color:rgba(80,200,140,0.3); color:#aaffcc;
+}
+.opt-name { font-size:0.65rem; font-weight:600; letter-spacing:0.1em; }
+.opt-odds { font-size:0.52rem; opacity:0.7; font-weight:300; }
+.opt-bet { font-size:0.72rem; color:var(--gold-light); font-weight:600; min-height:14px; }
+
+/* Chip row */
+#chip-row { display:flex; gap:4px; align-items:center; margin-bottom:5px; }
+.chip-btn {
+  width:36px; height:36px; border-radius:50%; border:2px solid rgba(255,255,255,0.2);
+  font-family:'Oswald',sans-serif; font-weight:700; font-size:0.65rem;
+  cursor:pointer; transition:all 0.12s; flex-shrink:0;
+}
+.chip-btn:active { transform:scale(0.9); }
+.chip-btn:disabled { opacity:0.25; cursor:not-allowed; }
+#chip5   { background:radial-gradient(circle,#e53e3e,#c53030); color:#fff; }
+#chip25  { background:radial-gradient(circle,#38a169,#276749); color:#fff; }
+#chip100 { background:radial-gradient(circle,#3182ce,#2b6cb0); color:#fff; }
+#chip500 { background:radial-gradient(circle,#805ad5,#6b46c1); color:#fff; }
+#clear-bet { flex:1; background:rgba(255,80,80,0.15); border:1px solid rgba(255,80,80,0.3);
+  border-radius:6px; color:#ff9999; font-family:'Oswald',sans-serif; font-size:0.6rem;
+  letter-spacing:0.1em; cursor:pointer; padding:4px; transition:all 0.12s; }
+#clear-bet:active { transform:scale(0.97); }
+#clear-bet:disabled { opacity:0.2; cursor:not-allowed; }
+
+/* Info row */
+#info-row { display:flex; justify-content:space-between; font-size:0.62rem; color:var(--cream); opacity:0.8; }
+.iitem { text-align:center; }
+.iitem .iv { font-family:'Playfair Display',serif; font-size:0.95rem; color:var(--gold-light); font-weight:700; display:block; }
+.iitem .iv.win-val { color:#7fff7f; filter:drop-shadow(0 0 6px rgba(127,255,127,0.5)); }
+
+/* Action buttons */
+#action-row { display:flex; gap:5px; }
+.btn {
+  flex:1; border:none; border-radius:8px;
+  font-family:'Oswald',sans-serif; font-size:0.68rem; font-weight:600;
+  letter-spacing:0.08em; cursor:pointer; transition:all 0.12s; text-transform:uppercase;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:8px 3px; gap:1px;
+}
+.btn-main { font-size:0.72rem; }
+.btn-sub { font-size:0.5rem; opacity:0.7; font-weight:300; letter-spacing:0.05em; }
+.btn:disabled { opacity:0.18; cursor:not-allowed; }
+.btn:active:not(:disabled) { transform:scale(0.96); }
+#bdeal {
+  background:linear-gradient(135deg,var(--gold-dark),var(--gold));
+  color:#0a0a0a; font-weight:700; border:1px solid var(--gold-light); flex:2;
+}
+#bnext {
+  background:linear-gradient(135deg,#2a1a40,#4a2a70);
+  color:var(--gold-light); border:1px solid rgba(180,140,220,0.4);
+}
+
+/* Road display */
+#road-area {
+  display:flex; gap:3px; flex-wrap:wrap; min-height:18px;
+}
+.road-dot {
+  width:14px; height:14px; border-radius:50%; flex-shrink:0;
+  font-size:0.45rem; display:flex; align-items:center; justify-content:center;
+  font-weight:700; color:rgba(255,255,255,0.8);
+}
+.road-dot.P { background:rgba(80,140,220,0.7); border:1px solid rgba(80,140,220,0.9); }
+.road-dot.B { background:rgba(200,80,80,0.7); border:1px solid rgba(200,80,80,0.9); }
+.road-dot.T { background:rgba(80,200,140,0.7); border:1px solid rgba(80,200,140,0.9); }
+
+/* Help modal */
+#help-modal {
+  display:none; position:fixed; inset:0; z-index:100;
+  background:rgba(0,0,0,0.85); align-items:center; justify-content:center;
+}
+#help-modal.open { display:flex; }
+#help-inner {
+  background:linear-gradient(160deg,#1a080f,#0d0408);
+  border:1px solid rgba(201,168,76,0.4); border-radius:16px;
+  padding:18px 16px; max-width:460px; width:90%;
+  max-height:85vh; overflow-y:auto;
+}
+#help-inner h2 { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--gold); text-align:center; margin-bottom:12px; letter-spacing:0.15em; }
+.help-section { margin-bottom:12px; }
+.help-section h3 { font-size:0.7rem; letter-spacing:0.25em; color:var(--gold-light); border-bottom:1px solid rgba(201,168,76,0.2); padding-bottom:3px; margin-bottom:6px; }
+.help-item { margin-bottom:8px; }
+.help-term { font-size:0.75rem; font-weight:600; color:#aaddff; letter-spacing:0.1em; display:inline-block; margin-bottom:2px; }
+.help-desc { font-size:0.7rem; color:rgba(245,240,232,0.8); line-height:1.5; }
+.help-ex { font-size:0.65rem; color:rgba(201,168,76,0.65); margin-top:2px; font-style:italic; }
+#help-close {
+  display:block; margin:14px auto 0;
+  background:linear-gradient(135deg,var(--gold-dark),var(--gold));
+  color:#0a0a0a; font-family:'Oswald',sans-serif; font-weight:700;
+  font-size:0.8rem; letter-spacing:0.2em; border:none; border-radius:8px;
+  padding:10px 30px; cursor:pointer;
+}
+.score-table { width:100%; border-collapse:collapse; font-size:0.65rem; margin-top:4px; }
+.score-table th { color:var(--gold); padding:2px 4px; text-align:left; border-bottom:1px solid rgba(201,168,76,0.2); }
+.score-table td { padding:2px 4px; color:rgba(245,240,232,0.8); }
+.score-table tr:nth-child(even) td { background:rgba(255,255,255,0.03); }
+
+/* Animations */
+@keyframes winGlow{0%,100%{box-shadow:0 0 0 2px var(--gold),0 0 15px rgba(201,168,76,0.3);}50%{box-shadow:0 0 0 3px var(--gold-light),0 0 30px rgba(201,168,76,0.7);}}
+.win-glow{animation:winGlow 0.8s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.thinking{animation:pulse 0.8s infinite;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <div id="header">
+    <h1>ROYAL BACCARAT</h1>
+    <div class="hline"></div>
+    <button id="help-btn" onclick="openHelp()">？</button>
+    <button id="reset-btn" onclick="resetGame()" title="リセット">↺</button>
+  </div>
+
+  <!-- Table -->
+  <div id="table-area">
+    <div class="phase-badge" id="badge">WELCOME</div>
+
+    <!-- Banker -->
+    <div class="hand-area">
+      <div>
+        <div class="hand-label">BANKER<span class="hand-sublabel">バンカー</span></div>
+      </div>
+      <div class="hand-cards" id="banker-cards"></div>
+      <div class="hand-score" id="banker-score">—</div>
+    </div>
+
+    <!-- Guide -->
+    <div id="guide-box">
+      <div id="guide-situation">賭けを選んでDEALを押してください！</div>
+      <div id="guide-hint">PLAYER・BANKER・TIEのいずれかに賭けます</div>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <!-- Road (history) -->
+    <div id="road-area"></div>
+
+    <!-- Player -->
+    <div class="hand-area">
+      <div>
+        <div class="hand-label">PLAYER<span class="hand-sublabel">プレイヤー</span></div>
+      </div>
+      <div class="hand-cards" id="player-cards"></div>
+      <div class="hand-score" id="player-score">—</div>
+    </div>
+  </div>
+
+  <!-- Bet panel -->
+  <div id="bet-panel">
+    <div class="bet-label">▸ BET SELECTION ◂</div>
+
+    <div id="bet-opts">
+      <div class="bet-opt" id="opt-player" onclick="selectSide('P')">
+        <div class="opt-name">PLAYER</div>
+        <div class="opt-odds">勝ち→1倍</div>
+        <div class="opt-bet" id="bet-P">—</div>
+      </div>
+      <div class="bet-opt" id="opt-banker" onclick="selectSide('B')">
+        <div class="opt-name">BANKER</div>
+        <div class="opt-odds">勝ち→0.95倍</div>
+        <div class="opt-bet" id="bet-B">—</div>
+      </div>
+      <div class="bet-opt" id="opt-tie" onclick="selectSide('T')">
+        <div class="opt-name">TIE</div>
+        <div class="opt-odds">引き分け→8倍</div>
+        <div class="opt-bet" id="bet-T">—</div>
+      </div>
+    </div>
+
+    <div id="chip-row">
+      <button class="chip-btn" id="chip5"   onclick="addBet(5)">5</button>
+      <button class="chip-btn" id="chip25"  onclick="addBet(25)">25</button>
+      <button class="chip-btn" id="chip100" onclick="addBet(100)">100</button>
+      <button class="chip-btn" id="chip500" onclick="addBet(500)">500</button>
+      <button id="clear-bet" onclick="clearBet()">クリア</button>
+    </div>
+
+    <div id="info-row">
+      <div class="iitem">持ちチップ<span class="iv" id="chips-disp">1000</span></div>
+      <div class="iitem">現在のBET<span class="iv" id="bet-disp">0</span></div>
+      <div class="iitem">前回の獲得<span class="iv" id="last-win">—</span></div>
+    </div>
+  </div>
+
+  <!-- Action buttons -->
+  <div id="action-row">
+    <button class="btn" id="bnext" onclick="nextRound()" disabled>
+      <span class="btn-main">NEXT</span><span class="btn-sub">次のラウンド</span>
+    </button>
+    <button class="btn" id="bdeal" onclick="deal()">
+      <span class="btn-main">DEAL</span><span class="btn-sub">カードを配る</span>
+    </button>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div id="help-modal">
+  <div id="help-inner">
+    <h2>📖 バカラ ガイド</h2>
+    <div class="help-section">
+      <h3>🎯 ゲームの基本</h3>
+      <div class="help-desc">バカラはPLAYER（プレイヤー）とBANKER（バンカー）のどちらの手が9に近いかを当てるゲームです。あなたが直接カードを持つのではなく、どちらが勝つかを<b>予想して賭ける</b>だけ！シンプルで爽快なカジノの王道ゲームです。</div>
+    </div>
+    <div class="help-section">
+      <h3>🃏 カードの点数</h3>
+      <table class="score-table">
+        <tr><th>カード</th><th>点数</th></tr>
+        <tr><td>A（エース）</td><td>1点</td></tr>
+        <tr><td>2〜9</td><td>そのまま（例: 7→7点）</td></tr>
+        <tr><td>10, J, Q, K</td><td>0点</td></tr>
+      </table>
+      <div class="help-desc" style="margin-top:6px;">合計が2桁の場合は<b>下1桁</b>のみ使います。<br>例：7+8=15 → <b>5点</b></div>
+    </div>
+    <div class="help-section">
+      <h3>🏆 ナチュラル（Natural）</h3>
+      <div class="help-desc">最初の2枚合計が<b>8または9</b>の場合「ナチュラル」と呼び、追加カードなしで即勝負が決まります。最強の手です！</div>
+    </div>
+    <div class="help-section">
+      <h3>📋 サードカードルール（自動）</h3>
+      <div class="help-item">
+        <div class="help-term">PLAYER の追加カード</div>
+        <div class="help-desc">2枚合計が0〜5 → 3枚目を引く<br>2枚合計が6〜7 → 引かない</div>
+      </div>
+      <div class="help-item">
+        <div class="help-term">BANKER の追加カード</div>
+        <div class="help-desc">複雑なルールに基づいて自動で決まります（ゲームが自動計算します）。</div>
+      </div>
+    </div>
+    <div class="help-section">
+      <h3>💰 賭けの種類と配当</h3>
+      <table class="score-table">
+        <tr><th>賭け先</th><th>配当</th><th>特徴</th></tr>
+        <tr><td>PLAYER 勝ち</td><td>1倍（掛金×2）</td><td>最もシンプル</td></tr>
+        <tr><td>BANKER 勝ち</td><td>0.95倍（5%控除）</td><td>勝率が若干高い</td></tr>
+        <tr><td>TIE（引き分け）</td><td>8倍（掛金×9）</td><td>高配当だが低確率</td></tr>
+      </table>
+    </div>
+    <div class="help-section">
+      <h3>💡 バカラの豆知識</h3>
+      <div class="help-desc" style="line-height:1.8;">
+        ・BANKERはわずかに勝率が高い（約50.68% vs 49.32%）<br>
+        ・TIEはカジノの控除率が高いので頻繁には狙わないのが定石<br>
+        ・スコアが表示されているのでルールを覚えなくてOK！<br>
+        ・道（Road）で過去の結果が確認できます
+      </div>
+    </div>
+    <button id="help-close" onclick="closeHelp()">閉じる</button>
+  </div>
+</div>
+
+<script>
+const RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SUITS=['♠','♥','♦','♣'];
+const $=id=>document.getElementById(id);
+
+function openHelp(){$('help-modal').classList.add('open');}
+function closeHelp(){$('help-modal').classList.remove('open');}
+$('help-modal').onclick=e=>{if(e.target===$('help-modal'))closeHelp();};
+
+// ── Card value ──
+function cardVal(r){
+  if(r==='A')return 1;
+  if(['10','J','Q','K'].includes(r))return 0;
+  return parseInt(r);
+}
+function handScore(cards){ return cards.reduce((s,c)=>s+cardVal(c.r),0)%10; }
+
+// ── Deck ──
+function mkDeck(){return SUITS.flatMap(s=>RANKS.map(r=>({r,s})));}
+function shuf(d){for(let i=d.length-1;i>0;i--){const j=0|Math.random()*(i+1);[d[i],d[j]]=[d[j],d[i]];}return d;}
+
+// ── Card element ──
+function cardEl(c,fd){
+  const el=document.createElement('div');
+  el.className='card '+(fd?'fd':'fu');
+  if(!fd){
+    const red=c.s==='♥'||c.s==='♦';
+    el.classList.add(red?'red':'blk');
+    el.innerHTML=`<div class="c-tl">${c.r}<br>${c.s}</div><div class="c-rank">${c.r}</div><div class="c-suit">${c.s}</div><div class="c-br">${c.r}<br>${c.s}</div>`;
+  }
+  return el;
+}
+
+// ── State ──
+function loadSave(){
+  try{const s=JSON.parse(localStorage.getItem('rbaccarat'));if(s&&s.chips>0)return{chips:s.chips,history:s.history||[]};}catch(e){}
+  return{chips:1000,history:[]};
+}
+function save(){
+  try{localStorage.setItem('rbaccarat',JSON.stringify({chips:G.chips,history:G.history}));}catch(e){}
+}
+
+const saved=loadSave();
+let G={
+  dk:[],
+  ph:[],bh:[],          // player hand, banker hand
+  chips:saved.chips,
+  betSide:null,         // 'P','B','T'
+  bets:{P:0,B:0,T:0},
+  phase:'idle',         // idle, dealing, result
+  lastWin:null,
+  history:saved.history,
+};
+
+function setS(m,c=''){$('status-msg').textContent=m;$('status-msg').className=c;}
+function setBadge(t){$('badge').textContent=t;}
+function setGuide(sit,hint){$('guide-situation').textContent=sit;$('guide-hint').textContent=hint;}
+
+// ── Render UI ──
+function renderCards(){
+  ['player','banker'].forEach(who=>{
+    const arr=who==='player'?G.ph:G.bh;
+    const cont=$(who+'-cards');
+    cont.innerHTML='';
+    arr.forEach(c=>cont.appendChild(cardEl(c,false)));
+  });
+}
+
+function renderScores(reveal){
+  const ps=handScore(G.ph); const bs=handScore(G.bh);
+  ['player','banker'].forEach(who=>{
+    const sc=$(who+'-score');
+    const val=who==='player'?ps:bs;
+    if(!reveal||G.ph.length===0){sc.textContent='—';sc.className='hand-score';return;}
+    sc.textContent=val;
+    sc.className='hand-score'+(val>=8?' natural':val===0?' zero':'');
+  });
+}
+
+function renderBets(){
+  ['P','B','T'].forEach(s=>{
+    const el=$('bet-'+s);
+    el.textContent=G.bets[s]>0?'🪙 '+G.bets[s]:'—';
+  });
+  $('bet-disp').textContent=totalBet();
+  $('chips-disp').textContent=G.chips;
+}
+
+function renderRoad(){
+  const ra=$('road-area');ra.innerHTML='';
+  const recent=G.history.slice(-28);
+  recent.forEach(r=>{
+    const d=document.createElement('div');
+    d.className='road-dot '+r;
+    d.textContent=r;
+    ra.appendChild(d);
+  });
+}
+
+function renderAll(reveal){
+  renderCards();renderScores(reveal);renderBets();renderRoad();
+}
+
+// ── Bet logic ──
+function totalBet(){ return G.bets.P+G.bets.B+G.bets.T; }
+
+function selectSide(s){
+  if(G.phase!=='idle')return;
+  G.betSide=s;
+  ['P','B','T'].forEach(x=>{
+    $('opt-'+{P:'player',B:'banker',T:'tie'}[x]).classList.toggle('selected',x===s);
+  });
+}
+
+function addBet(amt){
+  if(G.phase!=='idle')return;
+  if(!G.betSide){setGuide('⚠️ 先にPLAYER / BANKER / TIEを選んでください！','上の3つのボタンから賭け先を選びます');return;}
+  const add=Math.min(amt,G.chips-totalBet());
+  if(add<=0){setGuide('⚠️ チップが足りません！','持ちチップ以上は賭けられません');return;}
+  G.bets[G.betSide]+=add;
+  renderBets();
+  setGuide(`${G.betSide==='P'?'PLAYER':G.betSide==='B'?'BANKER':'TIE'} に 🪙${G.bets[G.betSide]} をベット中`,'チップを追加するかDEALを押してください');
+}
+
+function clearBet(){
+  if(G.phase!=='idle')return;
+  G.bets={P:0,B:0,T:0};
+  renderBets();
+  setGuide('賭けをクリアしました。','賭け先を選んでチップを乗せましょう');
+}
+
+// ── Deal animation ──
+async function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+async function dealWithAnim(){
+  G.phase='dealing';
+  disableInput(true);
+
+  // Init hands
+  G.ph=[];G.bh=[];
+  renderCards();renderScores(false);
+  $('player-area-dummy');
+
+  // Deal: P1, B1, P2, B2
+  const sequence=[
+    {deck:()=>G.dk.pop(),hand:G.ph,cont:'player-cards'},
+    {deck:()=>G.dk.pop(),hand:G.bh,cont:'banker-cards'},
+    {deck:()=>G.dk.pop(),hand:G.ph,cont:'player-cards'},
+    {deck:()=>G.dk.pop(),hand:G.bh,cont:'banker-cards'},
+  ];
+  for(const step of sequence){
+    const c=step.deck();
+    step.hand.push(c);
+    const el=cardEl(c,false);
+    el.classList.add('deal-in');
+    $(step.cont).appendChild(el);
+    await sleep(280);
+  }
+
+  renderScores(true);
+
+  const ps=handScore(G.ph);const bs=handScore(G.bh);
+
+  // Natural check
+  if(ps>=8||bs>=8){
+    setBadge('NATURAL ✨');
+    setGuide('🌟 ナチュラル！最初の2枚で勝負が決まります。','8または9はナチュラルといい追加カードなし');
+    await sleep(600);
+    await resolveResult();
+    return;
+  }
+
+  // Player third card
+  let p3=null;
+  if(ps<=5){
+    await sleep(350);
+    p3=G.dk.pop();G.ph.push(p3);
+    const el=cardEl(p3,false);el.classList.add('deal-in');
+    $('player-cards').appendChild(el);
+    renderScores(true);
+    await sleep(280);
+  }
+
+  // Banker third card logic
+  const bs2=handScore(G.bh);
+  let bankerDraw=false;
+  if(p3===null){
+    bankerDraw=bs2<=5;
+  }else{
+    const pv=cardVal(p3.r);
+    if(bs2<=2)bankerDraw=true;
+    else if(bs2===3)bankerDraw=pv!==8;
+    else if(bs2===4)bankerDraw=pv>=2&&pv<=7;
+    else if(bs2===5)bankerDraw=pv>=4&&pv<=7;
+    else if(bs2===6)bankerDraw=pv===6||pv===7;
+    else bankerDraw=false;
+  }
+
+  if(bankerDraw){
+    await sleep(350);
+    const b3=G.dk.pop();G.bh.push(b3);
+    const el=cardEl(b3,false);el.classList.add('deal-in');
+    $('banker-cards').appendChild(el);
+    renderScores(true);
+    await sleep(280);
+  }
+
+  await sleep(400);
+  await resolveResult();
+}
+
+async function resolveResult(){
+  const ps=handScore(G.ph);const bs=handScore(G.bh);
+  let winner; // 'P','B','T'
+  if(ps>bs)winner='P';
+  else if(bs>ps)winner='B';
+  else winner='T';
+
+  G.history.push(winner);
+
+  // Calculate payout
+  let winAmt=0;
+  const bet=G.bets[winner];
+  if(winner==='P')winAmt=bet*1;
+  else if(winner==='B')winAmt=Math.floor(bet*0.95);
+  else winAmt=bet*8;
+
+  G.lastWin=winAmt;
+  const totalBetAmt=totalBet();
+  G.chips-=totalBetAmt; // deduct bet
+  if(bet>0)G.chips+=bet+winAmt; // return bet + winnings
+
+  // Non-winning bets are lost (already deducted above)
+
+  // Result display
+  const pLabel=`PLAYER ${ps}`;const bLabel=`BANKER ${bs}`;
+  if(winner==='T'){
+    setBadge('TIE 🤝');
+    const msg=G.bets.T>0?`🤝 引き分け！TIEに賭けていました！ +${winAmt} 🪙 獲得！`:'🤝 引き分け（TIE）！賭けは返却されます。';
+    setS(msg, G.bets.T>0?'win':'tie');
+    setGuide(`🤝 引き分け！${pLabel} vs ${bLabel}。TIEはスコアが同じです。`,'TIEに賭けていた場合は8倍の配当！');
+  }else if(winner==='P'){
+    setBadge('PLAYER WINS 🔵');
+    const won=G.bets.P>0;
+    setS(won?`🔵 PLAYERの勝ち！ +${winAmt} 🪙 獲得！`:'🔵 PLAYERの勝ち。', won?'win':'lose');
+    setGuide(`🔵 PLAYERの勝ち！${pLabel} vs ${bLabel}`,won?'おめでとうございます！':'次はPLAYERに賭けてみましょう');
+    if(won)$('player-cards').parentElement.classList.add('win-glow');
+  }else{
+    setBadge('BANKER WINS 🔴');
+    const won=G.bets.B>0;
+    setS(won?`🔴 BANKERの勝ち！ +${winAmt} 🪙 獲得！`:'🔴 BANKERの勝ち。', won?'win':'lose');
+    setGuide(`🔴 BANKERの勝ち！${pLabel} vs ${bLabel}`,won?'おめでとうございます！':'次はBANKERに賭けてみましょう');
+    if(won)$('banker-cards').parentElement.classList.add('win-glow');
+  }
+
+  // Update last win display
+  if(winAmt>0){
+    $('last-win').textContent='🪙 +'+winAmt;
+    $('last-win').className='iv win-val';
+  }else{
+    $('last-win').textContent='—';
+    $('last-win').className='iv';
+  }
+
+  G.phase='result';
+  renderBets();renderRoad();
+  $('chips-disp').textContent=G.chips;
+  save();
+  disableInput(false);
+  $('bdeal').disabled=true;
+  $('bnext').disabled=false;
+
+  if(G.chips<=0){
+    setGuide('💀 チップ切れ！↺ボタンでリセットできます。','チップが0になりました');
+    $('bnext').disabled=true;
+  }
+}
+
+function disableInput(on){
+  ['chip5','chip25','chip100','chip500','clear-bet','bdeal'].forEach(id=>{$(id).disabled=on;});
+  ['opt-player','opt-banker','opt-tie'].forEach(id=>{$(id).classList.toggle('disabled-opt',on);});
+}
+
+function deal(){
+  if(G.phase!=='idle')return;
+  if(totalBet()===0){setGuide('⚠️ 先にチップを賭けてください！','賭け先を選んでチップボタンを押します');return;}
+  G.dk=shuf(mkDeck());
+  $('player-cards').parentElement.classList.remove('win-glow');
+  $('banker-cards').parentElement.classList.remove('win-glow');
+  setBadge('DEALING...');
+  setGuide('🃏 カードを配っています...','');
+  setS('');
+  dealWithAnim();
+}
+
+function nextRound(){
+  if(G.phase!=='result')return;
+  G.bets={P:0,B:0,T:0};
+  G.betSide=null;
+  G.ph=[];G.bh=[];
+  G.phase='idle';
+  ['opt-player','opt-banker','opt-tie'].forEach(id=>$(id).classList.remove('selected'));
+  $('player-cards').innerHTML='';$('banker-cards').innerHTML='';
+  $('player-score').textContent='—';$('player-score').className='hand-score';
+  $('banker-score').textContent='—';$('banker-score').className='hand-score';
+  $('bnext').disabled=true;$('bdeal').disabled=false;
+  disableInput(false);
+  setBadge('NEW ROUND');
+  setS('');
+  renderBets();
+  setGuide('賭け先を選んでチップを乗せましょう！','PLAYER / BANKER / TIE から選んでください');
+}
+
+function resetGame(){
+  if(!confirm('チップをリセットしますか？'))return;
+  localStorage.removeItem('rbaccarat');
+  G.chips=1000;G.bets={P:0,B:0,T:0};G.betSide=null;
+  G.ph=[];G.bh=[];G.phase='idle';G.history=[];G.lastWin=null;
+  ['opt-player','opt-banker','opt-tie'].forEach(id=>{$(id).classList.remove('selected','disabled-opt');});
+  $('player-cards').innerHTML='';$('banker-cards').innerHTML='';
+  $('player-score').textContent='—';$('player-score').className='hand-score';
+  $('banker-score').textContent='—';$('banker-score').className='hand-score';
+  $('player-cards').parentElement.classList.remove('win-glow');
+  $('banker-cards').parentElement.classList.remove('win-glow');
+  $('bnext').disabled=true;$('bdeal').disabled=false;
+  $('last-win').textContent='—';$('last-win').className='iv';
+  disableInput(false);
+  setBadge('WELCOME');setS('');
+  renderBets();renderRoad();
+  setGuide('チップをリセットしました。','賭け先を選んでDEALを押してください');
+}
+
+// Init
+renderBets();renderRoad();
+</script>
+</body>
+</html>
